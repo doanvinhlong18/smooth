@@ -87,8 +87,11 @@ or another language is [a small change](CONTRIBUTING.md#languages).
 
 Each of these can be handed back to Windows in the settings.
 
-Turn on *Settings → Bar → Floating panels* to open Start, search, quick settings and other panels above the bar without moving its icons.
-If the bar is at the top, panels open below it. Turn the switch off to let the islands expand again.
+Choose *Settings → Bar → Panel position → Above the bar* to open Start, search, quick settings and other panels above the bar without moving its icons.
+If the bar is at the top, the choice is *Below the bar*. Choose *Expand island* to keep the original behaviour.
+Start and search stay horizontally centered on the screen and pop up from the bar without moving its icons.
+Under *Bar layout*, choose *Apps on the left* to swap the app group and the system information, including the clock, to opposite sides.
+Choose *Apps on the right* to swap them back. These choices are saved; the existing layout remains the default.
 
 To show the bar on the main monitor alone, turn off *Settings → Bar → On every screen*. With a bar on every screen, *Open apps* below it chooses
 whether each shows all open apps or only those with a window on that screen.

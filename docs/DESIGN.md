@@ -33,7 +33,10 @@ Each monitor has a pair of windows covering all of it:
 - the **input** window is invisible and has a region cut to the islands and panels, so clicks elsewhere reach whatever is below.
 
 One pair per screen, however many islands there are, is what makes a pill able to grow into a panel without any window being
-resized. With *Floating panels* enabled, the same pair draws the panel separately and leaves the islands in place.
+resized. With *Panel position* set to *Above the bar* (or *Below the bar* at the top edge), the same pair draws the panel separately and leaves the islands in place.
+Start and search are centered horizontally on their screen, with a centered pop-in origin so they appear above or below the bar without sliding in from the app group.
+*Bar layout* swaps the order of the islands around the pill, keeping a desktop button in the corner. It saves the ordinary island order,
+so dragging islands and choosing their side in Settings always use the same arrangement.
 Neither window ever takes part in Alt+Tab, Win+Tab or “show desktop”.
 
 Above the painted content come live window pictures from the window manager (`compose/thumbs.rs`).

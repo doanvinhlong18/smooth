@@ -87,6 +87,11 @@ pub fn popover(st: &State, ctx: Ctx, from: Rect, size: (f32, f32)) -> Rect {
     rect(x, y, w, h)
 }
 
+/// Start and search stay in the middle of the screen, clear of the bar.
+pub fn start_popover(st: &State, ctx: Ctx, size: (f32, f32)) -> Rect {
+    popover(st, ctx, rect(0.0, 0.0, ctx.w, 0.0), size)
+}
+
 /// A panel of size `s` that floats next to `from`, away from the edge.
 pub fn above(st: &State, ctx: Ctx, from: Rect, s: (f32, f32), gap: f32) -> Rect {
     let x = (from.cx() - s.0 / 2.0).clamp(MARGIN, (ctx.w - s.0 - MARGIN).max(MARGIN));
@@ -117,6 +122,34 @@ mod tests {
     }
     fn shared() -> Shared {
         Gfx::fonts().unwrap()
+    }
+    #[test]
+    fn app_side_changes_the_bar_and_keeps_floating_panels_clear() {
+        let sh = shared();
+        for (w, h) in [(1920.0, 1080.0), (1366.0, 768.0), (800.0, 600.0)] {
+            let (mut ctx, mut st) = screen(w, h);
+            st.cfg.bar.floating_panels = true;
+            for edge in [Edge::Bottom, Edge::Top] {
+                st.cfg.bar.edge = edge;
+                for left in [true, false] {
+                    st.cfg.bar.set_apps_on_left(left);
+                    let row = islands(&st, &sh, &mut ctx, None);
+                    let app = row.iter().find(|p| p.0 == Island::Apps).unwrap().1;
+                    let status = row.iter().find(|p| p.0 == Island::Status).unwrap().1;
+                    assert_eq!(app.x < status.x, left);
+                    for (from, size) in [(app, (640.0, 740.0)), (status, (384.0, 500.0))] {
+                        let panel = popover(&st, ctx, from, size);
+                        assert!(panel.x >= MARGIN && panel.right() <= w - MARGIN && panel.y >= MARGIN && panel.bottom() <= h - MARGIN);
+                        for (_, island) in &row {
+                            match edge {
+                                Edge::Bottom => assert!(panel.bottom() + 10.0 <= island.y),
+                                Edge::Top => assert!(panel.y >= island.bottom() + 10.0),
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
     #[test]
     fn tray_only_takes_space_for_visible_pins() {
@@ -187,15 +220,39 @@ mod tests {
         }
     }
     #[test]
-    fn start_and_search_share_an_anchor() {
+    fn start_and_search_share_the_screen_center() {
         let (ctx, mut st) = screen(1920.0, 1080.0);
         st.cfg.bar.magnify = false;
-        let button = rect(902.0, 1033.0, 36.0, 32.0);
         for size in [(640.0, 615.0), (800.0, 478.0)] {
-            let r = popover(&st, ctx, button, size);
+            let r = start_popover(&st, ctx, size);
             assert_eq!((r.w, r.h), size);
-            assert_eq!(r.cx(), button.cx());
+            assert_eq!(r.cx(), ctx.w / 2.0);
             assert_eq!(r.bottom(), ctx.h - MARGIN - bar::PILL_H - 10.0);
+        }
+    }
+    #[test]
+    fn centered_start_panels_fit_both_bar_edges_and_app_sides() {
+        for (w, h) in [(1920.0, 1080.0), (800.0, 600.0), (540.0, 960.0)] {
+            let (ctx, mut st) = screen(w, h);
+            for edge in [Edge::Bottom, Edge::Top] {
+                st.cfg.bar.edge = edge;
+                for magnify in [false, true] {
+                    st.cfg.bar.magnify = magnify;
+                    for left in [true, false] {
+                        st.cfg.bar.set_apps_on_left(left);
+                        for size in [(640.0, 740.0), (800.0, 478.0)] {
+                            let r = start_popover(&st, ctx, size);
+                            assert!(r.x >= MARGIN && r.right() <= w - MARGIN && r.y >= MARGIN && r.bottom() <= h - MARGIN);
+                            assert_eq!(r.cx(), w / 2.0);
+                            let gap = if magnify { 16.0 } else { 10.0 };
+                            match edge {
+                                Edge::Bottom => assert_eq!(r.bottom(), h - MARGIN - bar::PILL_H - gap),
+                                Edge::Top => assert_eq!(r.y, MARGIN + bar::PILL_H + gap),
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
     #[test]

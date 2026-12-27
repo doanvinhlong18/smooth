@@ -240,6 +240,14 @@ fn rows(l: &mut List, p: Page) {
         Page::Bar => {
             l.section(tr("Position"));
             l.pick(tr("Place on the screen"), "", picks!(cfg.bar.edge, bar.edge; tr("Bottom") => Edge::Bottom, tr("Top") => Edge::Top));
+            let left = cfg.bar.apps_on_left();
+            l.pick(
+                tr("Bar layout"),
+                "",
+                &[(tr("Apps on the right"), !left, Rc::new(|c: &mut Config| c.bar.set_apps_on_left(false))), (tr("Apps on the left"), left, Rc::new(|c: &mut Config| c.bar.set_apps_on_left(true)))],
+            );
+            let beside = if cfg.bar.edge == Edge::Bottom { tr("Above the bar") } else { tr("Below the bar") };
+            l.pick(tr("Panel position"), "", picks!(cfg.bar.floating_panels, bar.floating_panels; tr("Expand island") => false, beside => true));
             l.toggle(tr("On every screen"), "", cfg.bar.all_screens, |c| c.bar.all_screens ^= true);
             if cfg.bar.all_screens {
                 l.pick(
@@ -248,7 +256,6 @@ fn rows(l: &mut List, p: Page) {
                     picks!(cfg.bar.apps_on, bar.apps_on; tr("All") => AppsOn::Everywhere, tr("All on main") => AppsOn::MainAndOwn, tr("Only its own") => AppsOn::Own),
                 );
             }
-            l.toggle(tr("Floating panels"), tr("Open panels without moving the icons on the bar"), cfg.bar.floating_panels, |c| c.bar.floating_panels ^= true);
             l.pick(
                 tr("Hide by itself"),
                 tr("Touch the screen edge to bring it back"),

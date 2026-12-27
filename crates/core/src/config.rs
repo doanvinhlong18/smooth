@@ -209,6 +209,20 @@ pub struct Bar {
 }
 
 impl Bar {
+    /// Whether the app group sits to the left of the clock and system islands.
+    pub fn apps_on_left(&self) -> bool {
+        self.order.iter().position(|i| *i == Island::Apps) < self.order.iter().position(|i| *i == Island::Status)
+    }
+
+    /// Swap the two sides without resetting the user's enabled islands or custom arrangement.
+    pub fn set_apps_on_left(&mut self, left: bool) {
+        if self.apps_on_left() != left {
+            // A desktop button in the corner stays there, whichever side holds the apps.
+            let end = self.order.len() - usize::from(self.order.last() == Some(&Island::ShowDesktop));
+            self.order[..end].reverse();
+        }
+    }
+
     pub fn toggle_tray_pin(&mut self, key: &str) {
         if self.tray_pins.iter().any(|k| k == key) {
             self.tray_pins.retain(|k| k != key);
@@ -480,6 +494,33 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn app_side_swaps_the_custom_order_and_survives_saving() {
+        use Island::*;
+        let mut c = Config::parse("[bar]\norder = [\"network\", \"tray\", \"status\", \"pill\", \"apps\", \"ai\", \"show-desktop\"]");
+        let original = c.bar.order.clone();
+        assert!(!c.bar.apps_on_left());
+        assert!(!c.bar.floating_panels);
+        c.bar.set_apps_on_left(true);
+        assert_eq!(c.bar.order, [Ai, Apps, Pill, Status, Tray, Network, ShowDesktop]);
+        c.bar.floating_panels = true;
+        let mut saved = Config::parse(&toml::to_string_pretty(&c).unwrap());
+        assert_eq!(saved, c);
+        assert!(saved.bar.apps_on_left());
+        saved.bar.set_apps_on_left(true);
+        assert_eq!(saved, c, "choosing the same side twice leaves the order alone");
+        saved.bar.set_apps_on_left(false);
+        assert_eq!(saved.bar.order, original);
+        assert!(saved.bar.floating_panels, "panel placement is independent of the app side");
+
+        let mut b = Bar::default();
+        let original = b.order.clone();
+        b.set_apps_on_left(true);
+        assert_eq!(b.order, [Ai, Apps, Pill, Status, Cpu, Memory, Disk]);
+        b.set_apps_on_left(false);
+        assert_eq!(b.order, original);
+    }
+
     #[test]
     fn middle_click_keeps_the_old_default_and_remembers_the_choice() {
         let mut c = Config::parse("[bar]\nmagnify = false");
